@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Siber Zıplayış v1.2 - Animasyonlu</title>
+    <style>
+        body { background: #050505; color: #0ff; text-align: center; font-family: 'Courier New', monospace; overflow: hidden; margin: 0; }
+        canvas { border: 2px solid #0ff; background: #000; display: block; margin: 20px auto; box-shadow: 0 0 20px #0ff; }
+        .info { font-size: 1.2rem; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="info">Skor: <span id="score">0</span> | En Yüksek: <span id="highscore">0</span></div>
+    <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const highscoreElement = document.getElementById('highscore');
+
+        let player, platforms, score, highscore = 0;
+        let gravity = 0.25;
+        let jumpStrength = -10;
+        let mouseX = 200;
+
+        function init() {
+            player = { x: 200, y: 550, w: 30, h: 40, vy: 0, state: 'normal' };
+            score = 0;
+            scoreElement.innerText = score;
+            platforms = [];
+            for (let i = 0; i < 7; i++) {
+                platforms.push({ x: Math.random() * (canvas.width - 70), y: i * 100, w: 70, h: 15 });
+            }
+            platforms[6] = { x: 165, y: 580, w: 70, h: 15 };
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+        });
+
+        function update() {
+            player.x += (mouseX - player.x) * 0.15;
+            player.vy += gravity;
+            player.y += player.vy;
+
+            // Zıplama durumunu kontrol et
+            if (player.vy < 0) {
+                player.state = 'jumping';
+            } else {
+                player.state = 'normal';
+            }
+
+            if (player.vy > 0) {
+                platforms.forEach(p => {
+                    if (player.x < p.x + p.w && player.x + player.w > p.x &&
+                        player.y + player.h > p.y && player.y + player.h < p.y + p.h + 10) {
+                        player.vy = jumpStrength;
+                    }
+                });
+            }
+
+            if (player.y < canvas.height / 2) {
+                let diff = canvas.height / 2 - player.y;
+                player.y = canvas.height / 2;
+                platforms.forEach(p => {
+                    p.y += diff;
+                    if (p.y > canvas.height) {
+                        p.y = 0;
+                        p.x = Math.random() * (canvas.width - 70);
+                        score++;
+                        scoreElement.innerText = score;
+                    }
+                });
+            }
+
+            if (player.y > canvas.height) {
+                if (score > highscore) {
+                    highscore = score;
+                    highscoreElement.innerText = highscore;
+                }
+                init();
+            }
+        }
+
+        function drawPlayer() {
+            ctx.save();
+            ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#0ff';
+
+            if (player.state === 'jumping') {
+                // Zıplama Animasyonu (Vücut biraz uzar, bacaklar açılır)
+                ctx.fillStyle = '#0ff';
+                ctx.fillRect(-15, -20, 30, 45); // Gövde
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(-10, -10, 5, 5); // Sol Göz
+                ctx.fillRect(5, -10, 5, 5);  // Sağ Göz
+                // Bacaklar (V şeklinde)
+                ctx.strokeStyle = '#0ff';
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(-10, 25); ctx.lineTo(-18, 35); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(10, 25); ctx.lineTo(18, 35); ctx.stroke();
+            } else {
+                // Normal Durum
+                ctx.fillStyle = '#0ff';
+                ctx.fillRect(-15, -20, 30, 40); // Gövde
+                ctx.fillStyle = '#f0f';
+                ctx.fillRect(-8, -5, 16, 4); // Göz bandı
+                // Bacaklar (Düz)
+                ctx.strokeStyle = '#0ff';
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(-8, 20); ctx.lineTo(-8, 30); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(8, 20); ctx.lineTo(8, 30); ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Platformlar
+            ctx.fillStyle = '#f0f';
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#f0f';
+            platforms.forEach(p => {
+                ctx.fillRect(p.x, p.y, p.w, p.h);
+            });
+
+            drawPlayer();
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        init();
+        loop();
+    </script>
+</body>
+</html>
